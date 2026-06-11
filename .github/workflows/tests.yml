@@ -12,6 +12,30 @@ jobs:
   backend:
     name: Pest (backend)
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: suri_testing
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: suri_testing
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+
     steps:
       - uses: actions/checkout@v4
 
@@ -20,6 +44,7 @@ jobs:
         with:
           php-version: '8.4'
           tools: composer:v2
+          extensions: pdo_pgsql
           coverage: none
 
       - name: Install PHP dependencies
@@ -31,7 +56,7 @@ jobs:
       - name: Generate application key
         run: php artisan key:generate
 
-      # Suite runs on the in-memory SQLite connection configured in phpunit.xml.
+      # Suite runs on PostgreSQL (see phpunit.xml) so schema constraints are exercised.
       - name: Run Pest
         run: ./vendor/bin/pest
 
