@@ -48,6 +48,14 @@ return [
         ],
     ],
 
+    'rubric_drafting' => [
+        // 'auto' uses Anthropic when an API key is present, otherwise the Fake
+        // provider — so local dev and CI run without a key. Force with 'anthropic'
+        // or 'fake'.
+        'provider' => env('SURI_RUBRIC_PROVIDER', 'auto'),
+        'model' => env('SURI_RUBRIC_MODEL', 'claude-sonnet-4-6'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Recording Storage (Cloudflare R2, S3-compatible)

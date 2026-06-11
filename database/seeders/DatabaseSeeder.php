@@ -2,11 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Enums\CompetencyCriticality;
-use App\Enums\PositionStatus;
-use App\Models\Competency;
 use App\Models\Organization;
-use App\Models\Position;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -14,9 +10,8 @@ use Illuminate\Support\Facades\Hash;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed a demo organization with an admin, a recruiter, and a demo position
-     * with competencies. Real launch rubrics are authored in Phase 3 — this is
-     * just enough dev data to exercise the schema. Idempotent via updateOrCreate.
+     * Seed a demo organization with an admin and a recruiter, then the launch
+     * rubric library (Phase 3). Idempotent via updateOrCreate / firstOrCreate.
      */
     public function run(): void
     {
@@ -47,32 +42,6 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        $position = Position::updateOrCreate(
-            ['organization_id' => $org->id, 'title' => 'Senior PostgreSQL Engineer'],
-            [
-                'created_by_user_id' => $admin->id,
-                'description' => 'Owns query performance and data modeling for a high-volume platform.',
-                'status' => PositionStatus::Open,
-            ],
-        );
-
-        $competencies = [
-            ['Query optimization', 'query-optimization', CompetencyCriticality::MustVerify, 80],
-            ['Indexing strategy', 'indexing-strategy', CompetencyCriticality::MustVerify, 70],
-            ['Schema & data modeling', 'schema-data-modeling', CompetencyCriticality::ShouldVerify, 50],
-        ];
-
-        foreach ($competencies as $i => [$name, $slug, $criticality, $weight]) {
-            Competency::updateOrCreate(
-                ['position_id' => $position->id, 'slug' => $slug],
-                [
-                    'organization_id' => $org->id,
-                    'name' => $name,
-                    'criticality' => $criticality,
-                    'weight' => $weight,
-                    'display_order' => $i,
-                ],
-            );
-        }
+        $this->call(LaunchRubricSeeder::class);
     }
 }

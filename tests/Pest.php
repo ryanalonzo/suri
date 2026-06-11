@@ -18,6 +18,10 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
 
+// Prompt/contract tests are pure (no DB) but use the app container; boot it
+// without a database refresh.
+pest()->extend(TestCase::class)->in('Prompts');
+
 /*
 |--------------------------------------------------------------------------
 | Expectations

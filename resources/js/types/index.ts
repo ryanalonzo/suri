@@ -37,6 +37,72 @@ export interface SharedData {
 
 export type UserRole = 'admin' | 'recruiter';
 
+export type PositionStatus = 'draft' | 'open' | 'closed' | 'archived';
+export type CompetencyCriticality = 'must_verify' | 'should_verify' | 'nice_to_have';
+export type RubricStatus = 'draft' | 'expert_reviewed' | 'live' | 'archived';
+
+export interface Rubric {
+    id: number;
+    competency_id: number;
+    version: number;
+    status: RubricStatus;
+    source: 'ai_drafted' | 'human_authored';
+    scoring_guide: ScoringGuide | null;
+    model_answers: Record<string, string> | null;
+    reviewed_at: string | null;
+    created_at: string;
+}
+
+export interface ScoringGuide {
+    scale_min: number;
+    scale_max: number;
+    anchors: Array<{ score: number; depth: number; behavior: string }>;
+}
+
+export interface Competency {
+    id: number;
+    name: string;
+    slug: string;
+    description: string | null;
+    criticality: CompetencyCriticality;
+    weight: number;
+    job_post_reference: string | null;
+    display_order: number;
+    rubrics?: Rubric[];
+}
+
+export interface Position {
+    id: number;
+    title: string;
+    description: string | null;
+    job_post: string | null;
+    status: PositionStatus;
+    created_at: string;
+    competencies_count?: number;
+    competencies?: Competency[];
+}
+
+export interface RubricQuestionNode {
+    id: number;
+    parent_question_id: number | null;
+    depth_level: number;
+    question_text: string;
+    read_aloud_text: string | null;
+    intent: string | null;
+    trigger_condition: string | null;
+    expected_signals: {
+        concepts?: string[];
+        methods?: string[];
+        taglish_anchors?: string[];
+    } | null;
+    red_flags: {
+        bluff_markers?: string[];
+        wrong_methods?: string[];
+        evasions?: string[];
+    } | null;
+    children: RubricQuestionNode[];
+}
+
 export interface User {
     id: number;
     name: string;

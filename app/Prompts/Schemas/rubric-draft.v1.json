@@ -1,0 +1,160 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://suri.app/schemas/rubric-draft.v1.json",
+    "title": "RubricDraftPrompt output",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["schema_version", "competencies"],
+    "properties": {
+        "schema_version": { "type": "string", "const": "rubric-draft.v1" },
+        "competencies": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": { "$ref": "#/definitions/competency" }
+        }
+    },
+    "definitions": {
+        "competency": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "slug", "description", "criticality", "weight", "job_post_reference", "rubric", "questions"],
+            "properties": {
+                "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+                "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 160 },
+                "description": { "type": "string", "minLength": 10, "maxLength": 2000 },
+                "criticality": { "type": "string", "enum": ["must_verify", "should_verify", "nice_to_have"] },
+                "weight": { "type": "integer", "minimum": 1, "maximum": 100 },
+                "job_post_reference": { "type": "string", "minLength": 8, "maxLength": 2000 },
+                "rubric": { "$ref": "#/definitions/rubric" },
+                "questions": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "items": { "$ref": "#/definitions/rootQuestion" }
+                }
+            }
+        },
+        "rubric": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scoring_guide", "model_answers"],
+            "properties": {
+                "scoring_guide": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["scale_min", "scale_max", "anchors"],
+                    "properties": {
+                        "scale_min": { "type": "integer", "const": 0 },
+                        "scale_max": { "type": "integer", "const": 10 },
+                        "anchors": {
+                            "type": "array",
+                            "minItems": 4,
+                            "maxItems": 4,
+                            "items": { "$ref": "#/definitions/anchor" }
+                        }
+                    }
+                },
+                "model_answers": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["level_1", "level_2", "level_3"],
+                    "properties": {
+                        "level_1": { "type": "string", "minLength": 10 },
+                        "level_2": { "type": "string", "minLength": 10 },
+                        "level_3": { "type": "string", "minLength": 10 }
+                    }
+                }
+            }
+        },
+        "anchor": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["score", "depth", "behavior"],
+            "properties": {
+                "score": { "type": "integer", "enum": [2, 5, 8, 10] },
+                "depth": { "type": "integer", "minimum": 1, "maximum": 3 },
+                "behavior": { "type": "string", "minLength": 15, "maxLength": 600 }
+            }
+        },
+        "expected_signals": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["concepts", "methods", "taglish_anchors"],
+            "properties": {
+                "concepts": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 2 } },
+                "methods": { "type": "array", "items": { "type": "string", "minLength": 2 } },
+                "taglish_anchors": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 2 } }
+            }
+        },
+        "red_flags": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["bluff_markers", "wrong_methods", "evasions"],
+            "properties": {
+                "bluff_markers": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 2 } },
+                "wrong_methods": { "type": "array", "items": { "type": "string", "minLength": 2 } },
+                "evasions": { "type": "array", "items": { "type": "string", "minLength": 2 } }
+            }
+        },
+        "model_answer": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["summary", "must_mention"],
+            "properties": {
+                "summary": { "type": "string", "minLength": 10, "maxLength": 1200 },
+                "must_mention": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 2 } }
+            }
+        },
+        "rootQuestion": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["depth_level", "question_text", "read_aloud_text", "intent", "expected_signals", "red_flags", "model_answer", "follow_ups"],
+            "properties": {
+                "depth_level": { "type": "integer", "const": 1 },
+                "question_text": { "type": "string", "minLength": 8, "maxLength": 1000 },
+                "read_aloud_text": { "type": "string", "minLength": 8, "maxLength": 1000 },
+                "intent": { "type": "string", "minLength": 8, "maxLength": 600 },
+                "trigger_condition": { "type": "null" },
+                "expected_signals": { "$ref": "#/definitions/expected_signals" },
+                "red_flags": { "$ref": "#/definitions/red_flags" },
+                "model_answer": { "$ref": "#/definitions/model_answer" },
+                "follow_ups": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "items": { "$ref": "#/definitions/followUp" }
+                }
+            }
+        },
+        "followUp": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "depth_level",
+                "question_text",
+                "read_aloud_text",
+                "intent",
+                "trigger_condition",
+                "expected_signals",
+                "red_flags",
+                "model_answer"
+            ],
+            "properties": {
+                "depth_level": { "type": "integer", "minimum": 2, "maximum": 3 },
+                "question_text": { "type": "string", "minLength": 8, "maxLength": 1000 },
+                "read_aloud_text": { "type": "string", "minLength": 8, "maxLength": 1000 },
+                "intent": { "type": "string", "minLength": 8, "maxLength": 600 },
+                "trigger_condition": { "type": "string", "minLength": 4, "maxLength": 400 },
+                "expected_signals": { "$ref": "#/definitions/expected_signals" },
+                "red_flags": { "$ref": "#/definitions/red_flags" },
+                "model_answer": { "$ref": "#/definitions/model_answer" },
+                "follow_ups": {
+                    "type": "array",
+                    "maxItems": 3,
+                    "items": { "$ref": "#/definitions/followUp" }
+                }
+            }
+        }
+    }
+}

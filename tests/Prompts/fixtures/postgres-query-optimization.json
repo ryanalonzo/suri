@@ -1,0 +1,170 @@
+{
+    "schema_version": "rubric-draft.v1",
+    "competencies": [
+        {
+            "name": "Query optimization",
+            "slug": "query-optimization",
+            "description": "Diagnoses slow PostgreSQL queries from the execution plan and fixes them with the right intervention (indexing, query rewrite, statistics, or schema change), understanding the tradeoffs each carries.",
+            "criticality": "must_verify",
+            "weight": 90,
+            "job_post_reference": "Job post: 'must be able to diagnose and optimize slow queries on large production tables (100M+ rows) and own database performance.' Query optimization is the named primary responsibility.",
+            "rubric": {
+                "scoring_guide": {
+                    "scale_min": 0,
+                    "scale_max": 10,
+                    "anchors": [
+                        {
+                            "score": 2,
+                            "depth": 1,
+                            "behavior": "Claims they 'optimize queries' or 'add indexes to make it fast' but names no tool to find the slow query and no way to confirm the fix. Stops at the assertion."
+                        },
+                        {
+                            "score": 5,
+                            "depth": 2,
+                            "behavior": "Names EXPLAIN / EXPLAIN ANALYZE and reads it for a Seq Scan vs Index Scan; finds slow queries via pg_stat_statements; adds an index on the filtered column. Does not discuss when an index would NOT help."
+                        },
+                        {
+                            "score": 8,
+                            "depth": 3,
+                            "behavior": "Reads the actual plan (estimated vs actual rows), picks the intervention to fit the cause, and names at least one real tradeoff (index slows writes, or low selectivity makes an index useless). Gives a concrete past example."
+                        },
+                        {
+                            "score": 10,
+                            "depth": 3,
+                            "behavior": "All of score 8, plus failure modes and conditions: row misestimation, function-wrapped columns defeating an index, why the planner chose a seq scan. War story has consistent specifics (table size, before/after timing)."
+                        }
+                    ]
+                },
+                "model_answers": {
+                    "level_1": "Yes, I optimize slow queries — usually by adding indexes and cleaning up the SQL.",
+                    "level_2": "I find the slow query with pg_stat_statements, run EXPLAIN ANALYZE, and if I see a Seq Scan on a big table filtered by a column, I add an index and re-run EXPLAIN ANALYZE to confirm it switched to an Index Scan.",
+                    "level_3": "I start from EXPLAIN ANALYZE and compare estimated vs actual rows — a big gap usually means stale statistics, so I run ANALYZE first. If the filter isn't selective, an index won't help and I leave it. For a selective filter I add a composite or partial index matching the WHERE and ORDER BY. I weigh that every index slows writes, so on a write-heavy table I'm conservative."
+                }
+            },
+            "questions": [
+                {
+                    "depth_level": 1,
+                    "question_text": "A query against a large production table has suddenly gotten slow. Walk me through how you'd approach it.",
+                    "read_aloud_text": "Let's say one of your queries on a big table suddenly got slow. How would you go about figuring out what's wrong?",
+                    "intent": "Open the topic and see whether the candidate has a diagnostic process, or jumps straight to 'add an index' with no investigation.",
+                    "trigger_condition": null,
+                    "expected_signals": {
+                        "concepts": ["start by measuring before changing", "find which query", "look at the execution plan", "confirm the fix"],
+                        "methods": ["EXPLAIN", "EXPLAIN ANALYZE", "pg_stat_statements", "slow query log"],
+                        "taglish_anchors": [
+                            "titingnan ko muna yung plan bago ako mag-add ng index",
+                            "tinitingnan ko kung anong query yung mabagal sa pg_stat_statements",
+                            "i-e-EXPLAIN ANALYZE ko muna"
+                        ]
+                    },
+                    "red_flags": {
+                        "bluff_markers": [
+                            "jumps straight to 'add an index' with no diagnosis",
+                            "'I just optimize the query' with no method",
+                            "name-drops 'indexing' as the whole answer"
+                        ],
+                        "wrong_methods": ["restart the database to fix a slow query", "'add more RAM' as the first move"],
+                        "evasions": ["'it depends' with no follow-up detail", "deflects to 'the DBA handles that'"]
+                    },
+                    "model_answer": {
+                        "summary": "Measures first: locates the slow query, runs EXPLAIN ANALYZE, reads the plan, forms a hypothesis, applies one change, re-checks the plan.",
+                        "must_mention": ["EXPLAIN ANALYZE or EXPLAIN", "a way to find the slow query", "confirm the fix by re-reading the plan"]
+                    },
+                    "follow_ups": [
+                        {
+                            "depth_level": 2,
+                            "question_text": "You run EXPLAIN ANALYZE and see a Seq Scan on that table. What does that tell you, and what do you do next?",
+                            "read_aloud_text": "Say the plan shows a sequential scan on the big table. What does that tell you, and what would you do next?",
+                            "intent": "Confirm Level-2 method: can they read a plan and connect a Seq Scan to a concrete next step rather than reflexively indexing?",
+                            "trigger_condition": "Candidate named EXPLAIN/EXPLAIN ANALYZE at Level 1 but did not yet interpret a specific plan node.",
+                            "expected_signals": {
+                                "concepts": [
+                                    "seq scan = reading the whole table",
+                                    "check selectivity of the filter",
+                                    "check estimated vs actual rows"
+                                ],
+                                "methods": [
+                                    "index on the WHERE column",
+                                    "composite index matching WHERE + ORDER BY",
+                                    "ANALYZE to refresh statistics"
+                                ],
+                                "taglish_anchors": [
+                                    "nag-se-seq-scan siya kasi binabasa buong table",
+                                    "wala kasing index sa column na fini-filter",
+                                    "naglagay ako ng index para hindi na mag-full scan"
+                                ]
+                            },
+                            "red_flags": {
+                                "bluff_markers": [
+                                    "thinks a Seq Scan is always bad and must always be removed",
+                                    "adds an index without checking if the filter is selective"
+                                ],
+                                "wrong_methods": ["VACUUM FULL as the fix for a seq scan", "increase work_mem to 'fix' the scan"],
+                                "evasions": ["'I'd just add an index' with no reasoning about whether it helps"]
+                            },
+                            "model_answer": {
+                                "summary": "A Seq Scan means Postgres reads the whole table. They check whether the filter is selective and whether stats are fresh; if selective, add a matching index; if not, recognize an index won't help.",
+                                "must_mention": [
+                                    "seq scan reads the whole table",
+                                    "selectivity / whether an index would help",
+                                    "index on the filtered column OR refresh stats"
+                                ]
+                            },
+                            "follow_ups": [
+                                {
+                                    "depth_level": 3,
+                                    "question_text": "You add the index but the planner still chooses a Seq Scan, or the index makes things worse elsewhere. Why might that happen, and how do you reason about the tradeoff?",
+                                    "read_aloud_text": "Now imagine you added the index, but Postgres still ignores it — or it helped here but caused a different problem. Why might that happen, and how do you think about the tradeoff?",
+                                    "intent": "Reach Level-3 judgment: planner reasoning (selectivity, stale stats, function-wrapped columns) plus the write-cost tradeoff.",
+                                    "trigger_condition": "Candidate correctly proposed an index at Level 2; now probe whether they understand when it fails and what it costs.",
+                                    "expected_signals": {
+                                        "concepts": [
+                                            "planner ignores index when filter is unselective",
+                                            "stale statistics cause bad estimates",
+                                            "function on the column defeats the index",
+                                            "indexes slow writes and add bloat"
+                                        ],
+                                        "methods": [
+                                            "ANALYZE / autovacuum tuning",
+                                            "partial index",
+                                            "covering index (INCLUDE)",
+                                            "query rewrite to make the predicate sargable"
+                                        ],
+                                        "taglish_anchors": [
+                                            "hindi ginamit yung index kasi halos lahat ng rows pumapasa sa filter",
+                                            "luma yung statistics kaya mali yung estimate, kaya nag-ANALYZE muna ako",
+                                            "mabagal yung write kasi dinagdagan ko ng index"
+                                        ]
+                                    },
+                                    "red_flags": {
+                                        "bluff_markers": [
+                                            "insists the planner is 'just wrong'",
+                                            "claims indexes have no downside",
+                                            "uses 'it depends' but cannot name a single condition"
+                                        ],
+                                        "wrong_methods": [
+                                            "leaves enable_seqscan=off in production as the fix",
+                                            "sets random_page_cost blindly without reasoning"
+                                        ],
+                                        "evasions": [
+                                            "pivots to an unrelated war story with no specifics",
+                                            "gives a memorized definition with no judgment"
+                                        ]
+                                    },
+                                    "model_answer": {
+                                        "summary": "Names at least one reason the planner skips the index (low selectivity, stale stats, non-sargable predicate) and the correct response (ANALYZE, partial/covering index, or rewrite). Articulates the write-cost tradeoff.",
+                                        "must_mention": [
+                                            "a concrete reason an index is ignored or harmful",
+                                            "a matching correct intervention",
+                                            "the index write-cost / selectivity tradeoff"
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
