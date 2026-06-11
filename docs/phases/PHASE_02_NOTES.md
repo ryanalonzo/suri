@@ -1,7 +1,7 @@
 # Phase 2 — Domain Model & Migrations (Notes)
 
 **Status:** ✅ Gate passed
-**Branch:** `phase/01-foundations` (Phase 2 work; branch to be renamed/merged per workflow)
+**Branch:** `phase/02-domain-model`
 **Date:** 2026-06-11
 
 ## Goal
