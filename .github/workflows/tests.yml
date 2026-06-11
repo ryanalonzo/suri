@@ -1,0 +1,57 @@
+name: tests
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'phase/**'
+  pull_request:
+
+jobs:
+  backend:
+    name: Pest (backend)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Copy environment file
+        run: cp .env.example .env
+
+      - name: Generate application key
+        run: php artisan key:generate
+
+      # Suite runs on the in-memory SQLite connection configured in phpunit.xml.
+      - name: Run Pest
+        run: ./vendor/bin/pest
+
+  frontend:
+    name: Vitest + build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Run Vitest
+        run: npm run test
+
+      - name: Build assets
+        run: npm run build
