@@ -82,6 +82,28 @@ export interface Position {
     competencies?: Competency[];
 }
 
+export type InterviewStatus = 'draft' | 'consented' | 'recorded' | 'transcribing' | 'evaluating' | 'complete' | 'archived' | 'failed';
+
+export interface Recording {
+    id: number;
+    original_filename: string | null;
+    mime_type: string | null;
+    size_bytes: number | null;
+    created_at: string;
+}
+
+export interface Interview {
+    id: number;
+    position_id: number;
+    candidate_name: string;
+    candidate_email: string | null;
+    status: InterviewStatus;
+    scheduled_at: string | null;
+    created_at: string;
+    position?: { id: number; title: string };
+    recordings?: Recording[];
+}
+
 export interface RubricQuestionNode {
     id: number;
     parent_question_id: number | null;

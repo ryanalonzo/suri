@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { Briefcase, LayoutGrid } from 'lucide-react';
+import { Briefcase, LayoutGrid, Mic } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -17,6 +17,11 @@ const mainNavItems: NavItem[] = [
         title: 'Positions',
         url: '/positions',
         icon: Briefcase,
+    },
+    {
+        title: 'Interviews',
+        url: '/interviews',
+        icon: Mic,
     },
 ];
 

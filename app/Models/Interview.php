@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ConsentType;
 use App\Enums\InterviewMode;
 use App\Enums\InterviewStatus;
 use App\Models\Concerns\BelongsToOrganization;
@@ -26,8 +27,29 @@ class Interview extends Model
         'candidate_email',
         'mode',
         'status',
+        'consent_token',
+        'consent_token_expires_at',
         'scheduled_at',
         'completed_at',
+    ];
+
+    /**
+     * Allowed forward transitions of the interview lifecycle. Enforced by
+     * transitionTo(); the happy path is draft -> consented -> recorded ->
+     * transcribing -> evaluating -> complete. Any state can be archived; AI
+     * stages can fail.
+     *
+     * @var array<string, list<string>>
+     */
+    public const TRANSITIONS = [
+        'draft' => ['consented', 'archived'],
+        'consented' => ['recorded', 'archived'],
+        'recorded' => ['transcribing', 'archived', 'failed'],
+        'transcribing' => ['evaluating', 'failed', 'archived'],
+        'evaluating' => ['complete', 'failed', 'archived'],
+        'complete' => ['archived'],
+        'failed' => ['recorded', 'archived'],
+        'archived' => [],
     ];
 
     protected function casts(): array
@@ -37,7 +59,35 @@ class Interview extends Model
             'status' => InterviewStatus::class,
             'scheduled_at' => 'datetime',
             'completed_at' => 'datetime',
+            'consent_token_expires_at' => 'datetime',
         ];
+    }
+
+    public function canTransitionTo(InterviewStatus $to): bool
+    {
+        return in_array($to->value, self::TRANSITIONS[$this->status->value] ?? [], true);
+    }
+
+    /**
+     * Move to a new status, enforcing the allowed transitions.
+     *
+     * @throws \RuntimeException on an illegal transition
+     */
+    public function transitionTo(InterviewStatus $to): self
+    {
+        if (! $this->canTransitionTo($to)) {
+            throw new \RuntimeException("Illegal interview transition: {$this->status->value} -> {$to->value}.");
+        }
+
+        $this->status = $to;
+        $this->save();
+
+        return $this;
+    }
+
+    public function hasConsent(): bool
+    {
+        return $this->consentRecord()->where('type', ConsentType::Granted->value)->exists();
     }
 
     /**
